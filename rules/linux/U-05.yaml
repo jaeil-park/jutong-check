@@ -1,0 +1,22 @@
+id: U-05
+guide_version: "2025-12-24"
+title: root 이외의 UID가 ‘0’ 금지
+category: 계정 관리
+severity: 상
+platform: [linux]
+collect: [passwd.entries]
+judge:
+  vulnerable_if:
+    any_item:
+      key: passwd.entries
+      where:
+        all:
+          - { field: uid, equals: 0 }
+          - { field: name, not_equals: root }
+  interview_if:
+    { key: passwd.entries, missing: true }
+rationale: |
+  UID 0 은 이름과 상관없이 root 권한이다. root 가 아닌 계정이 UID 0 이면 관리자 권한이 숨겨진 채로 쓰일 수 있어 취약.
+remediation: |
+  해당 계정이 정말 필요한지 확인한 뒤, 필요하면 usermod -u 로 겹치지 않는 UID 를 주고
+  아니면 계정을 잠그거나 지운다. UID 를 바꾸면 그 계정 소유 파일의 소유자도 함께 옮겨야 한다.

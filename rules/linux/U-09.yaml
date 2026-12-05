@@ -1,0 +1,18 @@
+id: U-09
+guide_version: "2025-12-24"
+title: 계정이 존재하지 않는 GID 금지
+category: 계정 관리
+severity: 하
+platform: [linux]
+collect: [group.unused]
+judge:
+  interview_if:
+    any:
+      - { key: group.unused, missing: true }
+      - { key: group.unused, count_gt: 0 }
+rationale: |
+  어떤 계정도 속하지 않은 그룹은 정리되지 않은 흔적일 가능성이 높고, 나중에 같은 GID 로 만든 계정이
+  뜻하지 않게 파일 권한을 얻을 수 있다. 수집기는 GID 1000 이상이면서 구성원도 없고 누구의 기본 그룹도 아닌
+  그룹을 group.unused 로 모은다. 서비스가 파일 소유용으로 쓰는 그룹일 수도 있어 인터뷰로 돌린다.
+remediation: |
+  목록의 그룹이 소유한 파일이 있는지 find / -xdev -gid <GID> 로 확인한 뒤, 쓰지 않으면 groupdel 로 지운다.

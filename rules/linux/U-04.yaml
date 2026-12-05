@@ -1,0 +1,24 @@
+id: U-04
+guide_version: "2025-12-24"
+title: 비밀번호 파일 보호
+category: 계정 관리
+severity: 상
+platform: [linux]
+collect: [shadow.exists, passwd.entries]
+judge:
+  vulnerable_if:
+    any:
+      - { key: shadow.exists, equals: false }
+      - any_item:
+          key: passwd.entries
+          where: { field: pw, in: [hash, empty] }
+  interview_if:
+    any:
+      - { key: shadow.exists, missing: true }
+      - { key: passwd.entries, missing: true }
+rationale: |
+  /etc/passwd 는 모든 사용자가 읽을 수 있으므로 비밀번호 해시가 여기 있으면 누구나 오프라인 대입을 할 수 있다.
+  /etc/shadow 가 없거나, passwd 의 두 번째 칸에 x 대신 해시나 빈 값이 있는 계정이 하나라도 있으면 취약.
+  수집기는 이 칸의 값을 결과에 담지 않고 x / hash / empty / other 표시만 남긴다.
+remediation: |
+  pwconv 로 해시를 /etc/shadow 로 옮기고, 빈 비밀번호 계정은 비밀번호를 정하거나 passwd -l 로 잠근다.

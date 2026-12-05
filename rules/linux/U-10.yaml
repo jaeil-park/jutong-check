@@ -1,0 +1,17 @@
+id: U-10
+guide_version: "2025-12-24"
+title: 동일한 UID 금지
+category: 계정 관리
+severity: 중
+platform: [linux]
+collect: [passwd.entries]
+judge:
+  vulnerable_if:
+    { key: passwd.entries, has_duplicates: uid }
+  interview_if:
+    { key: passwd.entries, missing: true }
+rationale: |
+  UID 가 같은 계정은 시스템이 같은 사용자로 보므로, 누가 한 일인지 구분할 수 없고 서로의 파일을 다룰 수 있다.
+  passwd 에 UID 가 겹치는 계정이 하나라도 있으면 취약.
+remediation: |
+  겹치는 계정 중 하나에 usermod -u 로 새 UID 를 주고, 그 계정 소유 파일의 소유자를 함께 옮긴다.

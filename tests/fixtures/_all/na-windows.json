@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "collector": {
+    "name": "fixture",
+    "version": "0"
+  },
+  "platform": "windows",
+  "collected_at": "2026-01-01T00:00:00Z",
+  "host": {
+    "hostname": "fixture-win"
+  },
+  "facts": {
+    "os.caption": "Windows Server 2022",
+    "accounts.local": [
+      {
+        "name": "Administrator",
+        "sid_rid": 500,
+        "enabled": true,
+        "password_required": true,
+        "password_expires": false
+      }
+    ]
+  }
+}

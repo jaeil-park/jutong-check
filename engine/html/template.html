@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>jutong-check 판정기</title>
+<style>
+  :root { --bg:#fff; --fg:#1b1f24; --muted:#5b6470; --line:#d8dde3; --ok:#1a7f37; --bad:#cf222e; --ask:#9a6700; --na:#6e7781; --card:#f6f8fa; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0d1117; --fg:#e6edf3; --muted:#9198a1; --line:#30363d; --ok:#3fb950; --bad:#f85149; --ask:#d29922; --na:#8b949e; --card:#161b22; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 system-ui, "Malgun Gothic", sans-serif; }
+  main { max-width:1100px; margin:0 auto; padding:16px; }
+  .notice { background:var(--card); border:1px solid var(--line); border-radius:6px; padding:8px 12px; color:var(--muted); }
+  #drop { border:2px dashed var(--line); border-radius:8px; padding:28px; text-align:center; margin:16px 0; cursor:pointer; }
+  #drop.over { border-color:var(--fg); }
+  table { width:100%; border-collapse:collapse; margin:8px 0 24px; }
+  th, td { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  .r-양호 { color:var(--ok); font-weight:700; } .r-취약 { color:var(--bad); font-weight:700; }
+  .r-인터뷰 { color:var(--ask); font-weight:700; } .r-NA { color:var(--na); font-weight:700; }
+  details pre { white-space:pre-wrap; word-break:break-all; background:var(--card); padding:8px; border-radius:4px; margin:4px 0; }
+  .ex { display:flex; gap:4px; flex-wrap:wrap; } .ex input { flex:1; min-width:140px; }
+  .orig { color:var(--muted); font-size:12px; }
+  button, select, input { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line); border-radius:4px; padding:2px 6px; }
+  .bar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  @media (max-width: 700px) { .hide-sm { display:none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>jutong-check 판정기</h1>
+  <p class="notice"><b>KISA 공식 도구 아님.</b> 결과는 담당자 검토용입니다. KISA 상세가이드(2025-12-24)를 참고해 독자 작성했으며 KISA와 무관합니다.
+  이 파일은 네트워크를 쓰지 않습니다 — 결과 JSON 은 브라우저 안에서만 읽습니다.</p>
+  <p class="bar">규칙 <b id="rule-count"></b>개 · 기준 가이드 <span id="guide-version"></span> · 엔진 B (HTML)</p>
+  <label id="drop">collect.sh / collect.ps1 결과 JSON 을 여기에 끌어다 놓거나 클릭해서 고르세요 (여러 개 가능)
+    <input id="file" type="file" accept=".json,application/json" multiple hidden>
+  </label>
+  <div class="bar"><button id="save" disabled>판정 결과 JSON 저장</button></div>
+  <div id="out"></div>
+</main>
+<script>/*__JUDGE_JS__*/</script>
+<script>
+var RULES = /*__RULES_JSON__*/;
+(function () {
+  "use strict";
+  var J = window.JutongJudge;
+  var reports = [];   // {host, source, platform, doc}
+  var exceptions = []; // {id, host, result, reason}
+
+  document.getElementById("rule-count").textContent = RULES.length;
+  var gv = {}; RULES.forEach(function (r) { gv[r.guide_version] = 1; });
+  document.getElementById("guide-version").textContent = Object.keys(gv).join(", ");
+
+  function el(tag, attrs, text) {
+    var e = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function judged(rep) {
+    return J.applyExceptions(J.judgeAll(RULES, rep.doc), exceptions, rep.host);
+  }
+
+  function setException(host, id, result, reason) {
+    exceptions = exceptions.filter(function (e) { return !(e.id === id && e.host === host); });
+    if (result && reason.trim()) exceptions.push({ id: id, host: host, result: result, reason: reason.trim() });
+    render();
+  }
+
+  function render() {
+    var out = document.getElementById("out");
+    out.textContent = "";
+    reports.forEach(function (rep) {
+      var results = judged(rep);
+      var counts = {};
+      results.forEach(function (r) { counts[r.result] = (counts[r.result] || 0) + 1; });
+      out.appendChild(el("h2", null, rep.host + " (" + rep.platform + ")"));
+      out.appendChild(el("p", { "class": "notice" }, Object.keys(counts).map(function (k) { return k + " " + counts[k]; }).join(" · ") + " — " + rep.source));
+      var t = el("table");
+      var hr = el("tr");
+      ["항목", "결과", "중요도", "제목", "근거", "예외 사유"].forEach(function (h, i) {
+        hr.appendChild(el("th", i === 4 ? { "class": "hide-sm" } : null, h));
+      });
+      t.appendChild(hr);
+      results.forEach(function (r) {
+        var tr = el("tr");
+        tr.appendChild(el("td", null, r.id));
+        var td = el("td");
+        td.appendChild(el("span", { "class": "r-" + r.result.replace("/", "") }, r.result));
+        if (r.original_result) td.appendChild(el("div", { "class": "orig" }, "원래: " + r.original_result));
+        tr.appendChild(td);
+        tr.appendChild(el("td", null, r.severity));
+        tr.appendChild(el("td", null, r.title));
+        var ev = el("td", { "class": "hide-sm" });
+        var d = el("details");
+        d.appendChild(el("summary", null, r.matched));
+        d.appendChild(el("pre", null, JSON.stringify(r.evidence, null, 1)));
+        ev.appendChild(d);
+        tr.appendChild(ev);
+        var exTd = el("td");
+        var box = el("div", { "class": "ex" });
+        var sel = el("select");
+        ["", "양호", "취약", "인터뷰", "N/A"].forEach(function (v) {
+          var o = el("option", { value: v }, v || "(없음)");
+          if (r.exception_reason && v === r.result) o.selected = true;
+          sel.appendChild(o);
+        });
+        var inp = el("input", { placeholder: "사유 (필수)" });
+        inp.value = r.exception_reason || "";
+        var btn = el("button", null, "적용");
+        btn.addEventListener("click", function () { setException(rep.host, r.id, sel.value, inp.value); });
+        box.appendChild(sel); box.appendChild(inp); box.appendChild(btn);
+        exTd.appendChild(box);
+        tr.appendChild(exTd);
+        t.appendChild(tr);
+      });
+      out.appendChild(t);
+    });
+    document.getElementById("save").disabled = reports.length === 0;
+  }
+
+  function addFile(f) {
+    var rd = new FileReader();
+    rd.onload = function () {
+      try {
+        var text = String(rd.result).replace(/^﻿/, "");
+        var doc = JSON.parse(text);
+        if (doc.schema !== 1 || typeof doc.facts !== "object") throw new Error("수집 결과 형식이 아님 (schema 1, facts 필요)");
+        var host = (doc.host && doc.host.hostname) || f.name.replace(/\.json$/, "");
+        reports.push({ host: host, source: f.name, platform: doc.platform, doc: doc });
+        render();
+      } catch (e) {
+        alert(f.name + ": " + e.message);
+      }
+    };
+    rd.readAsText(f, "utf-8");
+  }
+
+  var drop = document.getElementById("drop");
+  var file = document.getElementById("file");
+  file.addEventListener("change", function () { Array.prototype.forEach.call(file.files, addFile); file.value = ""; });
+  drop.addEventListener("dragover", function (e) { e.preventDefault(); drop.classList.add("over"); });
+  drop.addEventListener("dragleave", function () { drop.classList.remove("over"); });
+  drop.addEventListener("drop", function (e) {
+    e.preventDefault(); drop.classList.remove("over");
+    Array.prototype.forEach.call(e.dataTransfer.files, addFile);
+  });
+  document.getElementById("save").addEventListener("click", function () {
+    var data = {
+      notice: "KISA 공식 도구 아님 — 결과는 담당자 검토용",
+      engine: "html",
+      reports: reports.map(function (rep) { return { source: rep.source, host: rep.host, platform: rep.platform, results: judged(rep) }; })
+    };
+    var a = el("a", { download: "jutong-judged.json" });
+    a.href = "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(data, null, 2));
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+})();
+</script>
+</body>
+</html>

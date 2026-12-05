@@ -1,0 +1,113 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # 규칙 검사 · 수집기 읽기 전용 검사 · 두 엔진 일치 · HTML 빌드
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: 의존성
+        run: pip install "PyYAML>=6" pytest
+      - name: 수집기 읽기 전용 검사
+        run: python tests/readonly_scan.py collectors/collect.sh collectors/collect.ps1
+      - name: 규칙 검사
+        run: PYTHONPATH=engine/python python -m jutong_check validate --rules rules
+      - name: 테스트 (엔진 A·B 일치 포함 — node 없으면 실패)
+        env:
+          JUTONG_REQUIRE_NODE: "1"
+        run: python -m pytest -q
+      - name: 패키지 설치 확인
+        run: pip install ./engine/python && jutong-check validate --rules rules
+      - name: 단일 HTML 판정기 빌드
+        run: python engine/html/build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jutong-check-html
+          path: dist/jutong-check.html
+
+  # 실제 리눅스 컨테이너에서 collect.sh 실행 → 두 엔진 판정 비교 → 기대값 확인
+  linux-collect:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - rockylinux/rockylinux:8
+          - rockylinux/rockylinux:9
+          - ubuntu:22.04
+          - ubuntu:24.04
+        variant: [default, hardened, vulnerable]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: pip install "PyYAML>=6" pytest
+      - name: 수집 (${{ matrix.image }} / ${{ matrix.variant }})
+        run: |
+          prep=":"
+          if [ "${{ matrix.variant }}" != "default" ]; then
+            prep="bash /w/tests/ci/make-${{ matrix.variant }}.sh >/dev/null"
+          fi
+          # 저장소는 읽기 전용으로 마운트 — 수집기가 저장소에 쓰려 하면 실패한다
+          docker run --rm -v "$PWD:/w:ro" "${{ matrix.image }}" \
+            bash -c "$prep && bash /w/collectors/collect.sh -o -" > out.json
+          python -c "import json; d=json.load(open('out.json')); print(d['facts']['os.pretty_name'])"
+      - name: 결과 파일 권한 600 확인
+        if: matrix.variant == 'default'
+        run: |
+          mode=$(docker run --rm -v "$PWD:/w:ro" "${{ matrix.image }}" \
+            bash -c "cd /tmp && bash /w/collectors/collect.sh -o r.json 2>/dev/null && stat -c %a r.json")
+          echo "mode=$mode"
+          test "$mode" = "600"
+      - name: 판정·엔진 비교·기대값
+        run: |
+          exp=""
+          if [ "${{ matrix.variant }}" != "default" ]; then exp="tests/ci/expected/${{ matrix.variant }}.json"; fi
+          python tests/ci/judge_and_compare.py out.json $exp
+
+  # Windows 러너(곧 Windows Server)에서 collect.ps1 실행 — PowerShell 5.1
+  windows-collect:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: pip install "PyYAML>=6" pytest
+      - name: 수집 (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          $PSVersionTable.PSVersion
+          powershell -NoProfile -ExecutionPolicy Bypass -File collectors\collect.ps1 -OutFile out.json
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: 판정·엔진 비교·비밀값
+        run: python tests/ci/judge_and_compare.py out.json

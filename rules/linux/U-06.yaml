@@ -1,0 +1,27 @@
+id: U-06
+guide_version: "2025-12-24"
+title: 사용자 계정 su 기능 제한
+category: 계정 관리
+severity: 상
+platform: [linux]
+collect: [pam_su.wheel_required, su.mode, su.group]
+judge:
+  vulnerable_if:
+    all:
+      - { key: pam_su.wheel_required, equals: false }
+      - { key: su.mode, perm_exceeds: "4750" }
+  interview_if:
+    any:
+      - { key: pam_su.wheel_required, missing: true }
+      - { key: su.mode, missing: true }
+      - all:
+          - { key: pam_su.wheel_required, equals: false }
+          - { key: su.group, equals: root }
+rationale: |
+  아무 계정이나 su 를 쓸 수 있으면 root 비밀번호 하나만 알아내면 바로 관리자가 된다.
+  /etc/pam.d/su 에 pam_wheel 이 켜져 있지 않고, su 실행 파일을 그룹 밖의 사용자도 실행할 수 있으면(4750 초과) 취약.
+  pam_wheel 은 꺼져 있지만 su 권한이 4750 이하이고 그룹이 root 라면, 의도한 제한인지 확인이 필요해 인터뷰.
+  sudo 만 쓰는 조직이면 su 를 아예 막는 것도 방법이다.
+remediation: |
+  /etc/pam.d/su 에서 pam_wheel.so 줄(use_uid)의 주석을 풀고, su 를 써야 하는 계정만 wheel 그룹에 넣는다.
+  또는 su 파일을 chgrp wheel, chmod 4750 으로 바꾼다. 패키지 업데이트 때 권한이 되돌아갈 수 있으니 PAM 방식을 권한다.

@@ -1,0 +1,23 @@
+id: U-08
+guide_version: "2025-12-24"
+title: 관리자 그룹에 최소한의 계정 포함
+category: 계정 관리
+severity: 중
+platform: [linux]
+collect: [group.entries]
+judge:
+  interview_if:
+    any:
+      - { key: group.entries, missing: true }
+      - any_item:
+          key: group.entries
+          where:
+            all:
+              - { field: gid, equals: 0 }
+              - { field: members, count_gt: 0 }
+rationale: |
+  관리자 그룹(GID 0)에 들어간 계정은 그룹 권한으로 시스템 파일을 다룰 수 있다.
+  구성원이 꼭 필요한 사람인지는 조직이 정할 문제라 기계로 판정하지 않는다. GID 0 그룹에 보조 구성원이 있으면
+  인터뷰, 없으면 양호.
+remediation: |
+  /etc/group 에서 GID 0 그룹의 구성원을 확인하고, 필요 없는 계정은 gpasswd -d 로 뺀다.

@@ -1,0 +1,24 @@
+id: U-03
+guide_version: "2025-12-24"
+title: 계정 잠금 임계값 설정
+category: 계정 관리
+severity: 상
+platform: [linux]
+collect: [pam.lockout_module, faillock.deny]
+judge:
+  vulnerable_if:
+    any:
+      - { key: pam.lockout_module, equals: false }
+      - { key: faillock.deny, gt: 10 }
+      - { key: faillock.deny, equals: 0 }
+  interview_if:
+    { key: pam.lockout_module, missing: true }
+rationale: |
+  로그인 실패 횟수에 제한이 없으면 비밀번호 대입 공격을 끝없이 시도할 수 있다.
+  PAM 인증 설정에 실패 잠금 모듈(pam_faillock 또는 pam_tally2)이 없거나, 잠금 횟수가 10회를 넘거나,
+  0(잠그지 않음)이면 취약. 모듈은 있고 횟수 설정이 없으면 모듈 기본값(3회)이 적용되므로 양호로 본다.
+  PAM 파일을 읽지 못했으면 인터뷰.
+remediation: |
+  RHEL 계열은 authselect enable-feature with-faillock 으로 켜고 /etc/security/faillock.conf 에서 deny 를 정한다.
+  Debian 계열은 /etc/pam.d/common-auth 에 pam_faillock 을 넣는다. 잘못 넣으면 로그인이 막힐 수 있으니
+  열린 root 세션을 하나 유지한 채 다른 창에서 로그인을 시험할 것.

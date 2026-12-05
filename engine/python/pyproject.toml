@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jutong-check"
+version = "0.1.0.dev0"
+description = "KISA 주요정보통신기반시설 기술적 취약점 가이드 기준 서버 점검 판정 엔진 (비공식, 읽기 전용)"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.9"
+dependencies = ["PyYAML>=6"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+  "Topic :: Security",
+]
+
+[project.scripts]
+jutong-check = "jutong_check.cli:main"
+
+[tool.setuptools]
+packages = ["jutong_check"]

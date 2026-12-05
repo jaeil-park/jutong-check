@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "collector": {
+    "name": "fixture",
+    "version": "0"
+  },
+  "platform": "linux",
+  "collected_at": "2026-01-01T00:00:00Z",
+  "host": {
+    "hostname": "fixture-host"
+  },
+  "facts": {
+    "sshd.installed": false,
+    "sshd.permitrootlogin": null,
+    "sshd.permitrootlogin_source": "sshd -T",
+    "telnet.listening": false,
+    "securetty.pts": true,
+    "pwquality.minlen": 12,
+    "pwquality.minclass": 3,
+    "login_defs.pass_max_days": 90,
+    "login_defs.pass_min_days": 1,
+    "pam.lockout_module": true,
+    "faillock.deny": 5,
+    "shadow.exists": true,
+    "shadow.readable": true,
+    "shadow.hash_algorithms": [
+      "6",
+      "locked"
+    ],
+    "passwd.entries": [
+      {
+        "name": "root",
+        "uid": 0,
+        "gid": 0,
+        "home": "/root",
+        "shell": "/bin/bash",
+        "pw": "x"
+      },
+      {
+        "name": "daemon",
+        "uid": 1,
+        "gid": 1,
+        "home": "/",
+        "shell": "/usr/sbin/nologin",
+        "pw": "x"
+      },
+      {
+        "name": "lp",
+        "uid": 4,
+        "gid": 7,
+        "home": "/",
+        "shell": "/sbin/nologin",
+        "pw": "x"
+      },
+      {
+        "name": "sync",
+        "uid": 5,
+        "gid": 0,
+        "home": "/",
+        "shell": "/bin/sync",
+        "pw": "x"
+      },
+      {
+        "name": "user1",
+        "uid": 1000,
+        "gid": 1000,
+        "home": "/home/user1",
+        "shell": "/bin/bash",
+        "pw": "x"
+      }
+    ],
+    "group.entries": [
+      {
+        "name": "root",
+        "gid": 0,
+        "members": []
+      },
+      {
+        "name": "wheel",
+        "gid": 10,
+        "members": [
+          "user1"
+        ]
+      },
+      {
+        "name": "lp",
+        "gid": 7,
+        "members": []
+      },
+      {
+        "name": "user1",
+        "gid": 1000,
+        "members": []
+      }
+    ],
+    "group.unused": [],
+    "pam_su.wheel_required": true,
+    "su.mode": "4755",
+    "su.group": "root"
+  }
+}

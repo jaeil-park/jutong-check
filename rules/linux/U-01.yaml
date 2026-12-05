@@ -1,0 +1,35 @@
+id: U-01
+guide_version: "2025-12-24"
+title: root 계정 원격 접속 제한
+category: 계정 관리
+severity: 상
+platform: [linux]
+collect: [sshd.installed, sshd.permitrootlogin, telnet.listening, securetty.pts]
+judge:
+  na_if:
+    all:
+      - { key: sshd.installed, equals: false }
+      - { key: telnet.listening, equals: false }
+  vulnerable_if:
+    any:
+      - { key: sshd.permitrootlogin, not_in: ["no", "prohibit-password", "without-password", "forced-commands-only"], ignore_case: true }
+      - all:
+          - { key: telnet.listening, equals: true }
+          - { key: securetty.pts, equals: true }
+  interview_if:
+    any:
+      - { key: sshd.permitrootlogin, in: ["prohibit-password", "without-password", "forced-commands-only"], ignore_case: true }
+      - all:
+          - { key: sshd.installed, equals: true }
+          - { key: sshd.permitrootlogin, missing: true }
+      - { key: telnet.listening, missing: true }
+rationale: |
+  root 로 바로 원격 로그인할 수 있으면 누가 접속했는지 남지 않고, 비밀번호 대입 공격의 표적이 된다.
+  SSH 의 PermitRootLogin 이 no 가 아니면 취약으로 본다. 키 인증만 허용하는 값(prohibit-password 등)은
+  운영 정책에 따라 허용될 수 있으므로 인터뷰로 돌린다. 텔넷이 23번 포트에서 대기 중이고 /etc/securetty 에
+  pts 항목이 있으면 텔넷 root 로그인이 가능하므로 취약. SSH·텔넷이 모두 없으면 N/A.
+  설정값을 읽지 못한 경우(일반 사용자로 수집 등)는 인터뷰.
+remediation: |
+  SSH: /etc/ssh/sshd_config (또는 sshd_config.d/ 아래 파일) 에서 PermitRootLogin no 로 바꾸고
+  sshd 설정을 다시 읽게 한다. 바꾸기 전에 일반 계정으로 접속해 su/sudo 가 되는지 먼저 확인할 것.
+  텔넷: 쓰지 않으면 서비스를 끄고, 꼭 써야 하면 /etc/securetty 에서 pts 줄을 지운다.

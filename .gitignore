@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.venv/
+# 수집 결과는 실서버 정보가 담기므로 저장소에 올리지 않는다
+jutong-*.json
+!tests/fixtures/**/*.json
+out/

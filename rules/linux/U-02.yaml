@@ -1,0 +1,31 @@
+id: U-02
+guide_version: "2025-12-24"
+title: 비밀번호 관리정책 설정
+category: 계정 관리
+severity: 상
+platform: [linux]
+collect: [pwquality.minlen, pwquality.minclass, login_defs.pass_max_days, login_defs.pass_min_days]
+judge:
+  vulnerable_if:
+    any:
+      - { key: pwquality.minlen, lt: 8 }
+      - { key: login_defs.pass_max_days, gt: 90 }
+      - { key: login_defs.pass_min_days, lt: 1 }
+  interview_if:
+    any:
+      - { key: pwquality.minlen, missing: true }
+      - { key: pwquality.minclass, missing: true }
+      - { key: pwquality.minclass, lt: 3 }
+      - { key: login_defs.pass_max_days, missing: true }
+      - { key: login_defs.pass_min_days, missing: true }
+rationale: |
+  짧거나 오래 바뀌지 않는 비밀번호는 추측·유출 위험이 크다. 최소 길이 8자 미만, 최대 사용 기간 90일 초과,
+  최소 사용 기간 1일 미만이면 취약으로 본다.
+  문자 종류 조합(minclass)은 길이와 섞어 판단해야 하므로(예: 긴 암호문구) 3종 미만이면 인터뷰로 돌린다.
+  pwquality 설정이 아예 없으면 배포판 기본값에 기대는 상태라 인터뷰.
+  login.defs 값은 새로 만드는 계정에만 적용되므로, 기존 계정은 chage -l 로 따로 확인해야 한다.
+remediation: |
+  /etc/security/pwquality.conf 에 minlen 과 minclass(또는 dcredit·ucredit·lcredit·ocredit)를 정하고,
+  PAM 설정에 pam_pwquality 가 들어 있는지 확인한다.
+  /etc/login.defs 의 PASS_MAX_DAYS·PASS_MIN_DAYS 를 정책에 맞게 바꾸고,
+  기존 계정은 chage 로 개별 적용한다.

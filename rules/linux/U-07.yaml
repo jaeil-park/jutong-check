@@ -1,0 +1,25 @@
+id: U-07
+guide_version: "2025-12-24"
+title: 불필요한 계정 제거
+category: 계정 관리
+severity: 하
+platform: [linux]
+collect: [passwd.entries]
+judge:
+  interview_if:
+    any:
+      - { key: passwd.entries, missing: true }
+      - any_item:
+          key: passwd.entries
+          where:
+            all:
+              - { field: name, in: [lp, uucp, nuucp, games, gopher, news, ftp, guest, test, temp] }
+              - { field: shell, not_regex: "(nologin|false|sync|shutdown|halt)$" }
+rationale: |
+  필요 없는 계정은 아무도 관리하지 않아 공격 통로가 되기 쉽다. 하지만 어떤 계정이 필요한지는 서버 용도에 달려 있어
+  기계로 판정하지 않는다. 흔히 쓰이지 않는 기본 계정·테스트용 이름에 로그인 셸이 남아 있으면 인터뷰로 돌려
+  담당자가 확인하게 하고, 그런 계정이 없으면 양호로 본다. 퇴사자·장기 미사용 계정은 이 규칙이 잡지 못하므로
+  lastlog 등으로 따로 확인해야 한다.
+remediation: |
+  쓰지 않는 계정은 usermod -s /sbin/nologin 으로 로그인을 막거나 userdel 로 지운다.
+  지우기 전에 그 계정 소유 파일과 예약작업이 없는지 확인할 것.
