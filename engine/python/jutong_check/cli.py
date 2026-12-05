@@ -14,6 +14,19 @@ from . import __version__
 from .judge import apply_exceptions, judge_all
 from .rules import RuleError, load_rules, validate_exceptions
 
+def ensure_utf8_output() -> None:
+    """콘솔 인코딩이 한글을 못 쓰면(영문 Windows 의 cp1252 등) 표준출력·오류를 UTF-8 로 바꾼다.
+    한국어 Windows(cp949) 콘솔은 그대로 둔다."""
+    for stream in (sys.stdout, sys.stderr):
+        enc = getattr(stream, "encoding", None) or "ascii"
+        try:
+            "판정".encode(enc)
+        except (UnicodeEncodeError, LookupError):
+            reconf = getattr(stream, "reconfigure", None)
+            if reconf:
+                reconf(encoding="utf-8", errors="replace")
+
+
 NOTICE = "KISA 공식 도구 아님 — 결과는 담당자 검토용 (KISA 상세가이드 2025-12-24 참고, 독자 작성)"
 
 
@@ -70,6 +83,7 @@ def cmd_validate(args: argparse.Namespace) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    ensure_utf8_output()
     ap = argparse.ArgumentParser(prog="jutong-check", description=NOTICE)
     ap.add_argument("--version", action="version", version=__version__)
     sub = ap.add_subparsers(dest="cmd", required=True)

@@ -229,6 +229,11 @@ def scan_file(path: Path) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
+    for stream in (sys.stdout, sys.stderr):  # 영문 Windows(cp1252) 콘솔에서 한글 출력이 죽지 않게
+        try:
+            "판정".encode(getattr(stream, "encoding", None) or "ascii")
+        except (UnicodeEncodeError, LookupError):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     errors = [e for p in argv for e in scan_file(Path(p))]
     for e in errors:
         print(e)

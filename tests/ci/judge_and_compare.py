@@ -26,6 +26,8 @@ from jutong_check.rules import load_rules  # noqa: E402
 
 
 def main(argv: list[str]) -> int:
+    from jutong_check.cli import ensure_utf8_output
+    ensure_utf8_output()
     os.environ.setdefault("JUTONG_REQUIRE_NODE", "1")
     from helpers import run_engine_b  # noqa: E402  (pytest 없이도 import 되도록 여기서)
 

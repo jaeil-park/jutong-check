@@ -47,6 +47,11 @@ def find_secrets(doc: Any) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
+    for stream in (sys.stdout, sys.stderr):  # 영문 Windows(cp1252) 콘솔에서 한글 출력이 죽지 않게
+        try:
+            "판정".encode(getattr(stream, "encoding", None) or "ascii")
+        except (UnicodeEncodeError, LookupError):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     bad = 0
     for p in argv:
         doc = json.loads(Path(p).read_text(encoding="utf-8-sig"))
